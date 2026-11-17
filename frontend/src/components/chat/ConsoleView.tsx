@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Send, Terminal, Loader2, Sparkles, ArrowRight, RefreshCw, AlertCircle } from "lucide-react";
+import { Send, Loader2, Sparkles, ArrowDown, RefreshCw } from "lucide-react";
 import { ChatMessage, ChatResponse } from "@/types";
 import { apiClient } from "@/lib/apiClient";
 import { MessageItem } from "./MessageItem";
@@ -30,6 +30,9 @@ export function ConsoleView({ onOpenReport, onSelectSymbol, symbol, interval }: 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [nearBottom, setNearBottom] = useState(true);
+  const stickToBottom = useRef(true);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -39,13 +42,19 @@ export function ConsoleView({ onOpenReport, onSelectSymbol, symbol, interval }: 
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (stickToBottom.current) scrollToBottom();
   }, [messages, loading]);
+
+  useEffect(() => {
+    const field = textareaRef.current;
+    if (field) { field.style.height = "auto"; field.style.height = `${Math.min(field.scrollHeight, 144)}px`; }
+  }, [input]);
 
   const handleSubmit = async (textToSend?: string) => {
     const query = (textToSend || input).trim();
     if (!query || loading) return;
 
+    stickToBottom.current = true;
     setError(null);
     setInput("");
 
@@ -98,122 +107,62 @@ export function ConsoleView({ onOpenReport, onSelectSymbol, symbol, interval }: 
   };
 
   const suggestions = [
-    "Analiza el VWAP y niveles de soporte para BTCUSDT",
-    "Muestra el gráfico de ETHUSDT en temporalidad 15m",
-    "¿Cuál es el volumen y volatilidad de BTC en las últimas 24h?",
-    "Genera el reporte cuantitativo completo de BTCUSDT",
+    { label: "Precio y volumen", query: `Resume el precio y volumen de ${symbol} en 24h` },
+    { label: "Ver las velas", query: `Muestra el grafico de ${symbol} en ${interval}` },
+    { label: "Generar informe", query: `Genera un reporte de ${symbol} en 24h` },
   ];
 
   return (
-    <div className="flex flex-col h-full bg-[#090d16] border border-[#1e293b] rounded-xl overflow-hidden shadow-2xl">
-      {/* Console Top Bar */}
-      <div className="flex items-center justify-between px-4 py-3 bg-[#0d1322] border-b border-[#1e293b]">
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-pulse" />
-          <span className="text-xs font-semibold text-slate-200 tracking-wider uppercase font-mono-numbers">
-            Market Copilot Core
-          </span>
-          <span className="text-[11px] text-slate-500 font-mono-numbers">
-            (DuckDB + MinIO S3 + IA / Respaldo Factual)
-          </span>
+    <div className="chat-panel flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#10141c] shadow-xl">
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/5 px-5 py-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="rounded-xl bg-cyan-400/10 p-2.5 text-cyan-300"><Sparkles size={19} /></div>
+          <div><h2 className="text-sm font-semibold text-slate-100">Copiloto de mercado</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{symbol} <span className="mx-1">/</span> {interval}</p></div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setConversationId(crypto.randomUUID());
-            setMessages([
-              {
-                id: "initial-welcome",
-                role: "assistant",
-                content: "Sesión reiniciada. ¿Qué activo o métrica deseas analizar?",
-                timestamp: "Reinicio",
-                provenance: "ROUTER_GUARD",
-              },
-            ]);
-            setError(null);
-          }}
-          className="p-1 text-slate-400 hover:text-slate-200 hover:bg-[#16223b] rounded transition-colors"
-          title="Reiniciar conversación"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
+        <button type="button" disabled={loading} aria-label="Nueva conversacion" title="Nueva conversacion"
+          onClick={() => { setConversationId(crypto.randomUUID()); setMessages([]); setError(null); stickToBottom.current = true; }}
+          className="rounded-lg p-2 text-slate-400 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-400 disabled:opacity-30">
+          <RefreshCw size={16} />
         </button>
+      </header>
+
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={scrollRef} role="log" aria-label="Mensajes de la conversacion" aria-live="polite"
+          onScroll={() => { const el = scrollRef.current; if (el) { const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80; stickToBottom.current = near; setNearBottom(near); } }}
+          className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6">
+          {messages.length <= 1 && <div className="px-2 pb-5 pt-6">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-400">Tu espacio de analisis</span>
+            <h3 className="mt-3 text-2xl font-medium tracking-tight text-slate-100">Entiende el mercado.<br /><span className="text-slate-500">Una pregunta a la vez.</span></h3>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-slate-400">Consulta precios, explora las velas o pide un resumen del activo seleccionado.</p>
+          </div>}
+          {messages.filter(msg => msg.id !== "initial-welcome").map(msg => <MessageItem key={msg.id} message={msg} />)}
+          {loading && <div role="status" className="flex items-center gap-3 px-2 text-sm text-slate-400"><Loader2 size={16} className="animate-spin text-cyan-300" />Consultando datos de mercado...</div>}
+        </div>
+        {!nearBottom && <button type="button" aria-label="Ir al ultimo mensaje" onClick={() => { stickToBottom.current = true; scrollToBottom(); }}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/10 bg-slate-800 p-2 text-white shadow-lg hover:bg-slate-700"><ArrowDown size={16} /></button>}
       </div>
 
-      {/* Message Feed */}
-      <div
-        ref={scrollRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 scroll-smooth"
-      >
-        {messages.map((msg) => (
-          <MessageItem key={msg.id} message={msg} />
-        ))}
-
-        {loading && (
-          <div className="flex items-center gap-3 p-4 bg-[#0d1322] border border-[#1e293b] rounded-xl text-xs font-mono-numbers text-cyan-400 animate-pulse">
-            <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
-            <span>Consultando DuckDB OLAP / IA y auditando factualidad...</span>
-          </div>
-        )}
-
-        {error && (
-          <div className="flex items-center gap-2 p-3 bg-rose-500/10 border border-rose-500/30 rounded-lg text-xs text-rose-300 font-mono-numbers">
-            <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Suggestion Chips */}
-      <div className="px-4 py-2 border-t border-[#1e293b]/70 bg-[#0d1322]/80 flex items-center gap-2 overflow-x-auto scrollbar-none">
-        <span className="text-[11px] text-slate-500 font-mono-numbers flex items-center gap-1 flex-shrink-0">
-          <Sparkles className="w-3 h-3 text-cyan-400" />
-          Sugerencias:
-        </span>
-        {suggestions.map((sug, i) => (
-          <button
-            key={i}
-            type="button"
-            disabled={loading}
-            onClick={() => handleSubmit(sug)}
-            className="flex-shrink-0 text-[11px] font-mono-numbers px-2.5 py-1 rounded bg-[#131c31] hover:bg-[#1c2946] text-slate-300 hover:text-cyan-300 border border-[#202f50] transition-colors"
-          >
-            {sug}
+      <div className="shrink-0 bg-[#10141c] px-3 pb-3 pt-2 sm:px-4">
+        {messages.length <= 1 && <div className="mb-3 flex flex-wrap gap-2">{suggestions.map(sug =>
+          <button key={sug.label} type="button" disabled={loading} onClick={() => handleSubmit(sug.query)}
+            className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-200 disabled:opacity-40">{sug.label}</button>
+        )}</div>}
+        {error && <p role="alert" className="mb-2 text-xs text-rose-300">No se pudo completar la consulta. Puedes volver a intentarlo.</p>}
+        <form onSubmit={e => { e.preventDefault(); handleSubmit(); }}
+          className="flex items-end gap-2 rounded-2xl border border-white/10 bg-[#1a202b] p-2 shadow-sm transition focus-within:border-cyan-400/50 focus-within:ring-2 focus-within:ring-cyan-400/5">
+          <textarea ref={textareaRef} rows={1} maxLength={4000} aria-label="Escribe tu pregunta" value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSubmit(); } }}
+            placeholder={`Pregunta sobre ${symbol}...`}
+            className="max-h-36 min-h-11 w-full min-w-0 resize-none bg-transparent px-3 py-3 text-sm leading-5 text-slate-100 outline-none placeholder:text-slate-500" />
+          <button type="submit" aria-label="Enviar mensaje" disabled={!input.trim() || loading}
+            className="mb-1 mr-1 shrink-0 rounded-xl bg-cyan-300 p-2.5 text-slate-950 transition hover:bg-cyan-200 disabled:bg-white/5 disabled:text-slate-600">
+            {loading ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
           </button>
-        ))}
+        </form>
+        <p className="mt-2 text-center text-[10px] text-slate-500">Enter para enviar · Shift + Enter para otra linea. Verifica los datos importantes.</p>
       </div>
-
-      {/* Input Prompt Bar */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSubmit();
-        }}
-        className="p-3 bg-[#0d1322] border-t border-[#1e293b] flex items-center gap-2"
-      >
-        <div className="relative flex-1">
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Pregunta al Copiloto sobre métricas, VWAP, tendencias, RSI o gráficos..."
-            disabled={loading}
-            className="w-full bg-[#111a2e] border border-[#23355b] focus:border-cyan-500 text-slate-100 placeholder-slate-500 text-sm rounded-lg px-4 py-2.5 outline-none transition-colors font-mono-numbers disabled:opacity-50"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={!input.trim() || loading}
-          className="flex items-center justify-center p-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-        >
-          {loading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Send className="w-4 h-4" />
-          )}
-        </button>
-      </form>
     </div>
   );
 }

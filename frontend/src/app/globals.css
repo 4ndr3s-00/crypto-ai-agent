@@ -48,3 +48,17 @@ body {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-feature-settings: "tnum" on, "zero" on;
 }
+
+/* Readable chat content without a typography plugin dependency. */
+.chat-markdown { overflow-wrap: anywhere; }
+.chat-markdown p + p { margin-top: 0.8rem; }
+.chat-markdown ul, .chat-markdown ol { padding-left: 1.25rem; margin: 0.75rem 0; }
+.chat-markdown ul { list-style: disc; }
+.chat-markdown ol { list-style: decimal; }
+.chat-markdown h1, .chat-markdown h2, .chat-markdown h3 { font-weight: 600; margin: 1rem 0 0.5rem; color: #f1f5f9; }
+.chat-markdown pre { max-width: 100%; overflow-x: auto; padding: 1rem; background: #090d16; border-radius: 0.75rem; }
+.chat-markdown a { color: #67e8f9; text-decoration: underline; }
+.chat-markdown blockquote { border-left: 2px solid #334155; padding-left: 1rem; color: #94a3b8; }
+.chat-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.chat-markdown th, .chat-markdown td { padding: 0.5rem; border-bottom: 1px solid #334155; text-align: left; }
+.chat-panel { padding-bottom: env(safe-area-inset-bottom, 0px); }

@@ -217,7 +217,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Right Workbench (Market Copilot Conversational Console) */}
-        <section className="lg:col-span-5 flex flex-col h-[700px] lg:h-auto min-h-[550px]">
+        <section className="lg:col-span-5 order-first lg:order-last flex min-w-0 flex-col h-[calc(100dvh-12rem)] min-h-[320px] max-h-[900px] lg:sticky lg:top-4 lg:self-start">
           <ConsoleView
             symbol={selectedSymbol}
             interval={selectedInterval}

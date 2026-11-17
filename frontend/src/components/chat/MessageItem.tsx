@@ -56,15 +56,15 @@ export function MessageItem({ message }: MessageItemProps) {
 
   return (
     <div
-      className={`flex flex-col gap-2 p-4 rounded-xl border transition-all ${
+      className={`flex min-w-0 flex-col gap-3 p-4 rounded-2xl border transition-all ${
         isAssistant
-          ? "bg-[#0d1322] border-[#1e293b]"
-          : "bg-[#111a2e]/60 border-[#22314e] ml-6 md:ml-12"
+          ? "bg-transparent border-transparent"
+          : "bg-[#202938] border-white/5 ml-8 sm:ml-16"
       }`}
     >
       {/* Message Header */}
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
           {isAssistant ? (
             <div className="flex items-center gap-1.5 text-cyan-400 font-semibold font-mono-numbers">
               <div className="p-1 rounded-md bg-cyan-500/10 border border-cyan-500/30">
@@ -102,7 +102,7 @@ export function MessageItem({ message }: MessageItemProps) {
       </div>
 
       {/* Message Content */}
-      <div className="text-sm leading-relaxed text-slate-200 prose prose-invert max-w-none prose-p:my-1.5 prose-headings:my-2 prose-headings:text-slate-100 prose-table:border prose-table:border-[#1e293b] prose-th:bg-[#111a2e] prose-th:p-1.5 prose-td:p-1.5 prose-code:text-cyan-300 prose-code:bg-[#16223b] prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
+      <div className="chat-markdown min-w-0 break-words text-sm leading-7 text-slate-200 prose prose-invert max-w-none prose-p:my-1.5 prose-headings:my-2 prose-headings:text-slate-100 prose-table:border prose-table:border-[#1e293b] prose-th:bg-[#111a2e] prose-th:p-1.5 prose-td:p-1.5 prose-code:text-cyan-300 prose-code:bg-[#16223b] prose-code:px-1 prose-code:py-0.5 prose-code:rounded">
         <ReactMarkdown>{message.content}</ReactMarkdown>
       </div>
 
@@ -116,7 +116,7 @@ export function MessageItem({ message }: MessageItemProps) {
       {/* Citations and References */}
       {message.sources && message.sources.length > 0 && (
         <div className="mt-2 pt-2 border-t border-[#1e293b]/60 flex flex-wrap gap-2 items-center text-[11px] font-mono-numbers text-slate-400">
-          <span className="text-slate-500">Fuentes auditadas:</span>
+          <span className="text-slate-500">Fuentes:</span>
           {message.sources.map((s, idx) => (
             <div
               key={idx}
